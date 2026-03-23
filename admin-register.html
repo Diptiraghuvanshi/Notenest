@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Admin Register</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card" style="box-shadow: 0 4px 6px -1px rgba(245, 158, 11, 0.5);">
+            <div class="text-center mb-6">
+                <div class="brand justify-center" style="justify-content: center; font-size: 2rem;">
+                    <i class="fa-solid fa-shield-halved" style="color: var(--warning);"></i> NoteNest Admin
+                </div>
+            </div>
+
+            <h2 class="text-center mb-4">Register Admin Account</h2>
+
+            <form id="adminRegisterForm">
+                <div class="form-group">
+                    <label class="form-label" for="username">Username</label>
+                    <input type="text" id="username" class="form-input" placeholder="Admin Name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="email">Admin Email</label>
+                    <input type="email" id="email" class="form-input" placeholder="admin@notenest.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Strong Password</label>
+                    <input type="password" id="password" class="form-input" required>
+                </div>
+
+                <div id="registerMsg" style="font-size: 0.875rem; margin-bottom: 1rem; display: none;"></div>
+
+                <button type="submit" class="btn btn-primary"
+                    style="width: 100%; padding: 0.75rem; background-color: var(--warning); border-color: var(--warning);">Register
+                    Admin</button>
+            </form>
+
+            <div class="text-center mt-4" style="font-size: 0.875rem; color: var(--text-secondary);">
+                Already registered? <a href="/admin-login.html" style="font-weight: 500;">Sign in here</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('adminRegisterForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = 'admin'; // Hardcoded for this explicit form
+
+            try {
+                const res = await fetch('/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password, role })
+                });
+
+                const data = await res.json();
+                const msgEl = document.getElementById('registerMsg');
+
+                if (res.ok) {
+                    msgEl.textContent = "Admin Registration successful! Redirecting to login...";
+                    msgEl.style.color = 'var(--success)';
+                    msgEl.style.display = 'block';
+                    setTimeout(() => window.location.href = '/admin-login.html', 1500);
+                } else {
+                    msgEl.textContent = data.error;
+                    msgEl.style.color = 'var(--danger)';
+                    msgEl.style.display = 'block';
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection error');
+            }
+        });
+    </script>
+</body>
+
+</html>

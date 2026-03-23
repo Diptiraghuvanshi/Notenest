@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar injected here via JS -->
+        <div id="sidebar-container"></div>
+
+        <main class="main-content">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Welcome, <span id="usernameDisplay">Student</span> 👋</h1>
+                    <p style="color: var(--text-secondary);">Here's what's happening with your studies today.</p>
+                </div>
+                <div>
+                    <div class="badge badge-success" style="font-size: 1rem; padding: 0.5rem 1rem;">
+                        <i class="fa-solid fa-star" style="color: #F59E0B;"></i> Reward Points: <span
+                            id="rewardPointsDisplay">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="grid-4 mb-6">
+                <div class="card stat-card">
+                    <div class="stat-icon" style="background-color: rgba(37, 99, 235, 0.1); color: var(--primary);">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="statTotalTasks">0</h3>
+                        <p>Total Tasks</p>
+                    </div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-icon" style="background-color: rgba(16, 185, 129, 0.1); color: var(--success);">
+                        <i class="fa-solid fa-check-double"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="statCompletedTasks">0</h3>
+                        <p>Completed</p>
+                    </div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-icon" style="background-color: rgba(245, 158, 11, 0.1); color: var(--warning);">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="statDueToday">0</h3>
+                        <p>Due Today</p>
+                    </div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-icon" style="background-color: rgba(239, 68, 68, 0.1); color: var(--danger);">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="statOverdue">0</h3>
+                        <p>Overdue</p>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <!-- Tasks List -->
+                <div class="card">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h3>Today's Tasks & Overview</h3>
+                        <div>
+                            <label style="font-size: 0.875rem; margin-right: 1rem; cursor: pointer;">
+                                <input type="checkbox" id="showCompletedTasks" onchange="loadDashboardData()"> Show
+                                Completed
+                            </label>
+                            <button class="btn btn-primary btn-sm"
+                                onclick="document.getElementById('addTaskModal').style.display='block'">+ Quick
+                                Add</button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Task</th>
+                                    <th>Priority</th>
+                                    <th>Deadline</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tasksTableBody">
+                                <!-- Tasks injected dynamically -->
+                                <tr>
+                                    <td colspan="5" class="text-center">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Quick Add Task Modal (Simple inline implementation for brevity) -->
+    <div id="addTaskModal"
+        style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div class="card" style="width: 400px; margin: 10vh auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3>Add New Task</h3>
+                <button onclick="document.getElementById('addTaskModal').style.display='none'"
+                    style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="quickAddTaskForm">
+                <div class="form-group">
+                    <label class="form-label">Task Name</label>
+                    <input type="text" id="newTaskName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Subject ID (Optional)</label>
+                    <input type="number" id="newTaskSubject" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Priority</label>
+                    <select id="newTaskPriority" class="form-input">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Deadline</label>
+                    <input type="date" id="newTaskDeadline" class="form-input" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save Task</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user) {
+                injectSidebar(user.role);
+                setupSidebar('dashboard');
+                document.getElementById('usernameDisplay').textContent = user.username;
+                document.getElementById('rewardPointsDisplay').textContent = user.reward_points || 0;
+                loadDashboardData();
+            }
+        });
+
+        async function loadDashboardData() {
+            try {
+                const tasksRes = await fetch('/tasks');
+                const tasks = await tasksRes.json();
+
+                let completed = 0, overdue = 0, dueToday = 0;
+                const today = new Date().toISOString().split('T')[0];
+
+                const tbody = document.getElementById('tasksTableBody');
+                tbody.innerHTML = '';
+
+                if (tasks.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary">No tasks assigned yet.</td></tr>';
+                }
+
+                const showCompleted = document.getElementById('showCompletedTasks') ? document.getElementById('showCompletedTasks').checked : false;
+
+                tasks.forEach(task => {
+                    let currentStatus = task.status;
+                    const taskDate = new Date(task.deadline).toISOString().split('T')[0];
+
+                    if (currentStatus !== 'completed' && taskDate < today) {
+                        currentStatus = 'overdue';
+                    }
+
+                    if (currentStatus === 'completed') completed++;
+                    else if (currentStatus === 'overdue') overdue++;
+
+                    if (taskDate === today && currentStatus !== 'completed') dueToday++;
+
+                    const priorityClass = task.priority === 'High' ? 'danger' : (task.priority === 'Medium' ? 'warning' : 'success');
+
+                    if (currentStatus !== 'completed' || showCompleted) {
+                        const isDone = currentStatus === 'completed';
+                        // Determine status text based on overdue date if needed, but let's stick to status
+                        tbody.innerHTML += `
+                            <tr style="${isDone ? 'opacity: 0.7; background-color: rgba(16, 185, 129, 0.05);' : ''}">
+                                <td style="font-weight: 500; ${isDone ? 'text-decoration: line-through; color: var(--text-secondary);' : ''}">
+                                    <input type="checkbox" style="margin-right: 10px; cursor: pointer; transform: scale(1.2);" 
+                                        ${isDone ? 'checked' : ''} 
+                                        onchange="toggleTaskStatus(${task.id}, this.checked ? 'completed' : 'pending')"> 
+                                    ${task.task_name}
+                                </td>
+                                <td><span class="badge badge-${priorityClass}">${task.priority}</span></td>
+                                <td>${formatDate(task.deadline)}</td>
+                                <td>${isDone ? '<span class="badge badge-success">Completed</span>' : (currentStatus === 'overdue' ? '<span class="badge badge-danger">Overdue</span>' : '<span class="badge badge-warning">Remaining</span>')}</td>
+                                <td>
+                                    ${isDone ?
+                                `<button class="btn btn-sm btn-secondary" onclick="toggleTaskStatus(${task.id}, 'pending')"><i class="fa-solid fa-rotate-left"></i> Undo</button>` :
+                                `<button class="btn btn-sm btn-success" onclick="toggleTaskStatus(${task.id}, 'completed')"><i class="fa-solid fa-check"></i> Complete</button>`}
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+
+                document.getElementById('statTotalTasks').textContent = tasks.length;
+                document.getElementById('statCompletedTasks').textContent = completed;
+                document.getElementById('statDueToday').textContent = dueToday;
+                document.getElementById('statOverdue').textContent = overdue;
+
+                // Subject Progress removed
+
+            } catch (e) { console.error(e); }
+        }
+
+        async function toggleTaskStatus(taskId, status) {
+            try {
+                await fetch(`/tasks/${taskId}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: status })
+                });
+                loadDashboardData();
+            } catch (e) { console.error(e); }
+        }
+
+        document.getElementById('quickAddTaskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                task_name: document.getElementById('newTaskName').value,
+                subject_id: document.getElementById('newTaskSubject').value || null,
+                priority: document.getElementById('newTaskPriority').value,
+                deadline: document.getElementById('newTaskDeadline').value
+            };
+
+            await fetch('/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            document.getElementById('addTaskModal').style.display = 'none';
+            document.getElementById('quickAddTaskForm').reset();
+            loadDashboardData();
+        });
+    </script>
+</body>
+
+</html>

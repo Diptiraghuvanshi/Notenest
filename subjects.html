@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Subjects</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Manage Subjects 📚</h1>
+                    <p style="color: var(--text-secondary);">Track your courses and syllabus progress.</p>
+                </div>
+                <button class="btn btn-primary"
+                    onclick="document.getElementById('addSubjectModal').style.display='block'">
+                    <i class="fa-solid fa-plus mr-2"></i> Add Subject
+                </button>
+            </div>
+
+            <div class="grid-3" id="subjectsGrid">
+                <!-- Subject cards injected here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Subject Modal -->
+    <div id="addSubjectModal"
+        style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div class="card" style="width: 500px; margin: 10vh auto; max-height: 80vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3>Add New Subject</h3>
+                <button onclick="document.getElementById('addSubjectModal').style.display='none'"
+                    style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="addSubjectForm">
+                <div class="form-group">
+                    <label class="form-label">Subject Name</label>
+                    <input type="text" id="subjName" class="form-input" required>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Subject Code</label>
+                        <input type="text" id="subjCode" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Credits</label>
+                        <input type="number" id="subjCredits" class="form-input">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Instructor Name</label>
+                    <input type="text" id="subjInstructor" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="subjDesc" class="form-input" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save Subject</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user) {
+                injectSidebar(user.role);
+                setupSidebar('subjects');
+                loadSubjects();
+            }
+        });
+
+        async function loadSubjects() {
+            try {
+                const res = await fetch('/subjects');
+                const subjects = await res.json();
+
+                const grid = document.getElementById('subjectsGrid');
+                grid.innerHTML = '';
+
+                if (subjects.length === 0) {
+                    grid.innerHTML = '<div class="card" style="grid-column: 1 / -1;"><p class="text-center">No subjects found. Click "Add Subject" to begin.</p></div>';
+                    return;
+                }
+
+                subjects.forEach(subj => {
+                    grid.innerHTML += `
+                        <div class="card">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                                <div>
+                                    <h3 style="margin-bottom: 0.25rem;">${subj.subject_name}</h3>
+                                    <span class="badge badge-secondary" style="background: #E5E7EB;">${subj.subject_code}</span>
+                                </div>
+                                <button onclick="deleteSubject(${subj.id})" class="btn" style="color: var(--danger); background: none; padding: 0;"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                            
+                            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1rem; min-height: 42px;">
+                                ${subj.description || 'No description provided.'}
+                            </p>
+                            
+                            <div style="font-size: 0.875rem; margin-bottom: 1rem;">
+                                <div style="display: flex; align-items: center; margin-bottom: 0.25rem;">
+                                    <i class="fa-solid fa-user mr-2" style="width: 16px;"></i> ${subj.instructor_name || 'TBA'}
+                                </div>
+                                <div style="display: flex; align-items: center;">
+                                    <i class="fa-solid fa-star mr-2" style="width: 16px;"></i> ${subj.credits || 0} Credits
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+                                <div style="display: flex; justify-content: space-between; font-size: 0.875rem; margin-bottom: 0.5rem;">
+                                    <span style="font-weight: 500;">Course Progress</span>
+                                    <span>${subj.progress}%</span>
+                                </div>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar" style="width: ${subj.progress}%;"></div>
+                                </div>
+                                <div style="margin-top: 0.5rem; text-align: right;">
+                                    <button class="btn btn-sm" onclick="updateProgressPrompt(${subj.id}, ${subj.progress})" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">Update Progress</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+            } catch (e) { console.error(e); }
+        }
+
+        async function deleteSubject(id) {
+            if (confirm("Are you sure you want to delete this subject?")) {
+                await fetch(`/subjects/${id}`, { method: 'DELETE' });
+                loadSubjects();
+            }
+        }
+
+        async function updateProgressPrompt(id, current) {
+            const val = prompt(`Enter new progress % (current: ${current}):`, current);
+            const num = parseInt(val);
+            if (!isNaN(num) && num >= 0 && num <= 100) {
+                await fetch(`/subjects/${id}/progress`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ progress: num })
+                });
+                loadSubjects();
+            }
+        }
+
+        document.getElementById('addSubjectForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                subject_name: document.getElementById('subjName').value,
+                subject_code: document.getElementById('subjCode').value,
+                instructor_name: document.getElementById('subjInstructor').value,
+                credits: document.getElementById('subjCredits').value || 0,
+                description: document.getElementById('subjDesc').value
+            };
+
+            await fetch('/subjects', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            document.getElementById('addSubjectModal').style.display = 'none';
+            document.getElementById('addSubjectForm').reset();
+            loadSubjects();
+        });
+    </script>
+</body>
+
+</html>

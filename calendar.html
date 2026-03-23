@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Calendar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- FullCalendar CSS via CDN -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js'></script>
+    <link rel="stylesheet" href="/css/style.css">
+
+    <style>
+        #calendar {
+            background: var(--surface);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .fc-event {
+            cursor: pointer;
+            border-radius: 4px;
+            border: none;
+            padding: 2px 4px;
+            font-size: 0.8rem;
+        }
+
+        .type-exam {
+            background-color: var(--danger) !important;
+            color: white !important;
+        }
+
+        .type-assignment {
+            background-color: var(--warning) !important;
+            color: white !important;
+        }
+
+        .type-study {
+            background-color: var(--info) !important;
+            color: white !important;
+        }
+
+        .type-class {
+            background-color: var(--primary) !important;
+            color: white !important;
+        }
+
+        .fc-toolbar-title {
+            font-size: 1.25rem !important;
+            font-weight: 600 !important;
+        }
+
+        .fc-button-primary {
+            background-color: var(--primary) !important;
+            border-color: var(--primary) !important;
+            border-radius: 6px !important;
+            text-transform: capitalize !important;
+        }
+
+        .fc-button-primary:not(:disabled):active,
+        .fc-button-primary:not(:disabled).fc-button-active {
+            background-color: var(--primary-dark) !important;
+            border-color: var(--primary-dark) !important;
+        }
+
+        #addEventModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header" style="justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>Schedule & Calendar 🗓️</h1>
+                    <p style="color: var(--text-secondary);">Manage exams, assignments, classes, and study sessions.</p>
+                </div>
+                <button class="btn btn-primary" onclick="openAddEventModal()"><i class="fa-solid fa-plus mr-2"></i> Add
+                    Event</button>
+            </div>
+
+            <div class="grid-2" style="grid-template-columns: 3fr 1fr;">
+                <div class="card" style="padding: 1rem;">
+                    <div id="calendar"></div>
+                </div>
+
+                <div class="card">
+                    <h3>Upcoming Tasks</h3>
+                    <div id="upcomingTasksList" style="margin-top: 1rem;">
+                        <p class="text-center text-secondary">Loading upcoming tasks...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Event Modal -->
+    <div id="addEventModal">
+        <div class="card" style="width: 400px; margin: 10vh auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3>Add New Event</h3>
+                <button onclick="closeAddEventModal()"
+                    style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="addEventForm">
+                <div class="form-group">
+                    <label class="form-label">Event Title</label>
+                    <input type="text" id="eventTitle" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Event Type</label>
+                    <select id="eventType" class="form-input" required>
+                        <option value="class">Class</option>
+                        <option value="exam">Exam</option>
+                        <option value="assignment">Assignment</option>
+                        <option value="study">Study Session</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Start Date/Time</label>
+                    <input type="datetime-local" id="eventStart" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">End Date/Time (Optional)</label>
+                    <input type="datetime-local" id="eventEnd" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description (Optional)</label>
+                    <textarea id="eventDesc" class="form-input" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save Event</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Event Actions Modal -->
+    <div id="eventActionModal"
+        style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div class="card" style="width: 350px; margin: 20vh auto; text-align: center;">
+            <h3 id="actionEventTitle" style="margin-bottom: 1rem;">Event Title</h3>
+            <p id="actionEventDetails"
+                style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.875rem; text-align: left;"></p>
+            <input type="hidden" id="actionEventId">
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <button class="btn btn-secondary"
+                    onclick="document.getElementById('eventActionModal').style.display='none'">Close</button>
+                <button class="btn btn-primary" style="background-color: var(--danger); border-color: var(--danger);"
+                    onclick="deleteEvent()">Delete Event</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        let calendar;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user) {
+                injectSidebar(user.role);
+                setupSidebar('calendar');
+                initCalendar();
+                loadUpcomingTasks();
+            }
+        });
+
+        async function initCalendar() {
+            const calendarEl = document.getElementById('calendar');
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+                buttonText: {
+                    today: 'Today',
+                    month: 'Month',
+                    week: 'Week',
+                    day: 'Day'
+                },
+                events: async function (fetchInfo, successCallback, failureCallback) {
+                    try {
+                        const res = await fetch('/api/calendar');
+                        const data = await res.json();
+                        const events = data.map(e => ({
+                            id: e.id,
+                            title: e.title,
+                            start: e.start_date,
+                            end: e.end_date,
+                            className: 'type-' + e.event_type,
+                            extendedProps: {
+                                description: e.description,
+                                event_type: e.event_type
+                            }
+                        }));
+                        successCallback(events);
+                    } catch (error) {
+                        console.error('Error fetching events:', error);
+                        failureCallback(error);
+                    }
+                },
+                eventClick: function (info) {
+                    const evt = info.event;
+                    document.getElementById('actionEventId').value = evt.id;
+                    document.getElementById('actionEventTitle').textContent = evt.title;
+
+                    let detHtml = `<strong>Type:</strong> ${evt.extendedProps.event_type}<br>`;
+                    detHtml += `<strong>Start:</strong> ${evt.start.toLocaleString()}<br>`;
+                    if (evt.end) detHtml += `<strong>End:</strong> ${evt.end.toLocaleString()}<br>`;
+                    if (evt.extendedProps.description) detHtml += `<br><strong>Description:</strong> ${evt.extendedProps.description}`;
+
+                    document.getElementById('actionEventDetails').innerHTML = detHtml;
+                    document.getElementById('eventActionModal').style.display = 'flex';
+                }
+            });
+            calendar.render();
+        }
+
+        function openAddEventModal() {
+            document.getElementById('addEventModal').style.display = 'flex';
+        }
+
+        function closeAddEventModal() {
+            document.getElementById('addEventModal').style.display = 'none';
+            document.getElementById('addEventForm').reset();
+        }
+
+        document.getElementById('addEventForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                title: document.getElementById('eventTitle').value,
+                event_type: document.getElementById('eventType').value,
+                start_date: document.getElementById('eventStart').value,
+                end_date: document.getElementById('eventEnd').value || null,
+                description: document.getElementById('eventDesc').value
+            };
+
+            try {
+                const res = await fetch('/api/calendar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    closeAddEventModal();
+                    calendar.refetchEvents(); // Reload events
+                } else {
+                    alert('Failed to add event');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Server error');
+            }
+        });
+
+        async function deleteEvent() {
+            const id = document.getElementById('actionEventId').value;
+            if (!id) return;
+            try {
+                const res = await fetch('/api/calendar/' + id, { method: 'DELETE' });
+                if (res.ok) {
+                    document.getElementById('eventActionModal').style.display = 'none';
+                    calendar.refetchEvents();
+                } else {
+                    alert('Failed to delete event');
+                }
+            } catch (err) {
+                alert('Server error');
+            }
+        }
+
+        async function loadUpcomingTasks() {
+            try {
+                const res = await fetch('/tasks');
+                const tasks = await res.json();
+                const list = document.getElementById('upcomingTasksList');
+                list.innerHTML = '';
+
+                const pending = tasks.filter(t => t.status !== 'completed').slice(0, 5);
+
+                if (pending.length === 0) {
+                    list.innerHTML = '<p class="text-secondary" style="font-size: 0.875rem;">No upcoming tasks.</p>';
+                } else {
+                    pending.forEach(t => {
+                        const priorityColor = t.priority === 'High' ? 'var(--danger)' : (t.priority === 'Medium' ? 'var(--warning)' : 'var(--success)');
+                        list.innerHTML += `
+                             <div style="display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);">
+                                 <div style="width: 12px; height: 12px; border-radius: var(--radius-full); background-color: ${priorityColor}; margin-top: 0.35rem;"></div>
+                                 <div style="flex: 1;">
+                                     <h4 style="margin-bottom: 0.25rem; font-size: 0.875rem;">${t.task_name}</h4>
+                                     <p style="margin: 0; font-size: 0.75rem; color: var(--text-secondary);"><i class="fa-regular fa-clock"></i> Due: ${formatDate(t.deadline)}</p>
+                                 </div>
+                             </div>
+                         `;
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+    </script>
+</body>
+
+</html>

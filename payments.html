@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Payments</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Process Payments 💸</h1>
+                    <p style="color: var(--text-secondary);">Manage earner payouts for approved notes.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Earner</th>
+                                <th>Note Title</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Date Generated</th>
+                                <th>Admin Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentsTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user && user.role === 'admin') {
+                injectSidebar(user.role);
+                setupSidebar('payments');
+                loadPayments();
+            } else if (user) {
+                window.location.href = '/dashboard.html';
+            }
+        });
+
+        async function loadPayments() {
+            try {
+                const res = await fetch('/admin/payments');
+                const payments = await res.json();
+
+                const tbody = document.getElementById('paymentsTableBody');
+                tbody.innerHTML = '';
+
+                if (payments.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary">No payment entries generated yet.</td></tr>';
+                    return;
+                }
+
+                payments.forEach(payment => {
+                    let statusBadgeClass = payment.status === 'paid' ? 'success' : 'warning';
+
+                    let actionHtml = '';
+                    if (payment.status === 'pending') {
+                        actionHtml = `<button class="btn btn-sm btn-primary" onclick="markPaid(${payment.id})">Mark as Paid</button>`;
+                    } else {
+                        actionHtml = `<span class="text-secondary"><i class="fa-solid fa-check"></i> Paid</span>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><i class="fa-solid fa-user-circle mr-2 text-secondary"></i> ${payment.username}</td>
+                            <td style="font-weight: 500;">${payment.title}</td>
+                            <td style="font-weight: 600; color: var(--success);">₹${payment.amount}</td>
+                            <td><span class="badge badge-${statusBadgeClass}" style="text-transform: capitalize;">${payment.status}</span></td>
+                            <td>${formatDate(payment.created_at)}</td>
+                            <td>${actionHtml}</td>
+                        </tr>
+                    `;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function markPaid(id) {
+            if (confirm('Mark this payment as Paid? (Ensure you have actually transferred the funds externally)')) {
+                await fetch(`/admin/payments/${id}/paid`, { method: 'PUT' });
+                loadPayments();
+            }
+        }
+    </script>
+</body>
+
+</html>

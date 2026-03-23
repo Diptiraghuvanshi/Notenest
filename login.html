@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Student Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="text-center mb-6">
+                <div class="brand justify-center" style="justify-content: center; font-size: 2rem;">
+                    <i class="fa-solid fa-layer-group text-primary"></i> NoteNest
+                </div>
+            </div>
+
+            <h2 class="text-center mb-4">Student Login</h2>
+
+            <form id="studentLoginForm">
+                <div class="form-group">
+                    <label class="form-label" for="studentEmail">Email</label>
+                    <input type="email" id="studentEmail" class="form-input" placeholder="student@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="studentPassword">Password</label>
+                    <input type="password" id="studentPassword" class="form-input" placeholder="Password" required>
+                </div>
+
+                <div id="studentLoginError"
+                    style="color: var(--danger); font-size: 0.875rem; margin-bottom: 1rem; display: none;"></div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem;">Login to
+                    Dashboard</button>
+            </form>
+
+            <div class="text-center mt-4" style="font-size: 0.875rem; color: var(--text-secondary);">
+                Don't have an account? <a href="/register.html" style="font-weight: 500;">Register here</a>
+            </div>
+            <div class="text-center mt-2" style="font-size: 0.75rem; color: var(--text-secondary);">
+                Admin Access: <a href="/admin-login.html" style="font-weight: 500; color: var(--warning);">Admin
+                    Portal</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('studentLoginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('studentEmail').value;
+            const password = document.getElementById('studentPassword').value;
+
+            try {
+                const res = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await res.json();
+                const errorEl = document.getElementById('studentLoginError');
+
+                if (res.ok) {
+                    if (data.role !== 'student') {
+                        errorEl.textContent = 'Admins must log in via the Admin Portal.';
+                        errorEl.style.display = 'block';
+                        await fetch('/auth/logout');
+                    } else {
+                        window.location.href = '/dashboard.html';
+                    }
+                } else {
+                    errorEl.textContent = data.error;
+                    errorEl.style.display = 'block';
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection error');
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Timetable</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .timetable-row {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1.5fr;
+            gap: 1rem;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+
+        .timetable-header {
+            font-weight: 600;
+            background: var(--surface);
+            color: var(--text-secondary);
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+        .timetable-row:last-child {
+            border-bottom: none;
+        }
+
+        .day {
+            font-weight: 500;
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header" style="justify-content: space-between;">
+                <div>
+                    <h1>Demo Timetable ⏰</h1>
+                    <p style="color: var(--text-secondary);">Your weekly schedule and quick attendance marking.</p>
+                </div>
+                <div>
+                    <div
+                        style="background: var(--surface); padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); text-align: center;">
+                        <div style="font-size: 0.875rem; color: var(--text-secondary);">Overall Attendance</div>
+                        <strong id="liveAttendancePct" style="font-size: 1.5rem; color: var(--primary);">--%</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 0; overflow: hidden;">
+                <div class="timetable-row timetable-header">
+                    <div>Day</div>
+                    <div>Subject</div>
+                    <div class="text-center">Quick Attendance</div>
+                </div>
+
+                <div class="timetable-row">
+                    <div class="day">Monday</div>
+                    <div><strong>AOA</strong> <span class="text-secondary" style="font-size:0.875rem;">(10:00 AM)</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                        <button class="btn btn-sm btn-success"
+                            onclick="markAttendance('AOA', 'Present', this)">Present</button>
+                        <button class="btn btn-sm btn-danger"
+                            onclick="markAttendance('AOA', 'Absent', this)">Absent</button>
+                    </div>
+                </div>
+
+                <div class="timetable-row">
+                    <div class="day">Tuesday</div>
+                    <div><strong>Engineering Graphics</strong> <span class="text-secondary"
+                            style="font-size:0.875rem;">(11:30 AM)</span></div>
+                    <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                        <button class="btn btn-sm btn-success"
+                            onclick="markAttendance('Engineering Graphics', 'Present', this)">Present</button>
+                        <button class="btn btn-sm btn-danger"
+                            onclick="markAttendance('Engineering Graphics', 'Absent', this)">Absent</button>
+                    </div>
+                </div>
+
+                <div class="timetable-row">
+                    <div class="day">Wednesday</div>
+                    <div><strong>Mathematics 1</strong> <span class="text-secondary" style="font-size:0.875rem;">(09:00
+                            AM)</span></div>
+                    <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                        <button class="btn btn-sm btn-success"
+                            onclick="markAttendance('Mathematics 1', 'Present', this)">Present</button>
+                        <button class="btn btn-sm btn-danger"
+                            onclick="markAttendance('Mathematics 1', 'Absent', this)">Absent</button>
+                    </div>
+                </div>
+
+                <div class="timetable-row">
+                    <div class="day">Thursday</div>
+                    <div><strong>DSA</strong> <span class="text-secondary" style="font-size:0.875rem;">(01:00 PM)</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                        <button class="btn btn-sm btn-success"
+                            onclick="markAttendance('DSA', 'Present', this)">Present</button>
+                        <button class="btn btn-sm btn-danger"
+                            onclick="markAttendance('DSA', 'Absent', this)">Absent</button>
+                    </div>
+                </div>
+
+                <div class="timetable-row">
+                    <div class="day">Friday</div>
+                    <div><strong>C Programming</strong> <span class="text-secondary" style="font-size:0.875rem;">(02:00
+                            PM)</span></div>
+                    <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                        <button class="btn btn-sm btn-success"
+                            onclick="markAttendance('C Programming', 'Present', this)">Present</button>
+                        <button class="btn btn-sm btn-danger"
+                            onclick="markAttendance('C Programming', 'Absent', this)">Absent</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 1rem; text-align: right;">
+                <a href="/attendance.html" class="btn btn-secondary">View Detailed Attendance Tracker →</a>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast"
+        style="visibility: hidden; min-width: 250px; background-color: var(--success); color: #fff; text-align: center; border-radius: 4px; padding: 16px; position: fixed; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 1rem;">
+        Attendance marked!
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user) {
+                injectSidebar(user.role);
+                setupSidebar('timetable');
+                refreshOverallAttendance();
+            }
+        });
+
+        async function refreshOverallAttendance() {
+            try {
+                const res = await fetch('/api/attendance');
+                const data = await res.json();
+
+                let totalPresent = 0;
+                let totalClasses = 0;
+                data.forEach(row => {
+                    const present = parseInt(row.present_count || 0);
+                    const absent = parseInt(row.absent_count || 0);
+                    totalPresent += present;
+                    totalClasses += (present + absent);
+                });
+
+                const pct = totalClasses === 0 ? 0 : Math.round((totalPresent / totalClasses) * 100);
+                const pctEl = document.getElementById('liveAttendancePct');
+                pctEl.textContent = pct + '%';
+
+                if (pct < 75) {
+                    pctEl.style.color = 'var(--danger)';
+                } else {
+                    pctEl.style.color = 'var(--success)';
+                }
+            } catch (err) {
+                console.error('Failed to fetch attendance for header', err);
+            }
+        }
+
+        async function markAttendance(subject, status, btnEl) {
+            const date = new Date().toISOString().split('T')[0]; // Today
+
+            try {
+                const res = await fetch('/api/attendance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ subject_name: subject, status: status, date: date })
+                });
+
+                if (res.ok) {
+                    showToast(`Marked ${status} for ${subject}`);
+                    const parent = btnEl.parentElement;
+                    parent.innerHTML = `<span class="badge badge-${status === 'Present' ? 'success' : 'danger'}">Marked ${status}</span>`;
+                    refreshOverallAttendance();
+                } else {
+                    alert('Failed to mark attendance');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Server error while marking attendance.');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.style.visibility = "visible";
+            setTimeout(() => { toast.style.visibility = "hidden"; }, 3000);
+        }
+    </script>
+</body>
+
+</html>

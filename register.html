@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Student Register</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="text-center mb-6">
+                <div class="brand justify-center" style="justify-content: center; font-size: 2rem;">
+                    <i class="fa-solid fa-layer-group text-primary"></i> NoteNest
+                </div>
+            </div>
+
+            <h2 class="text-center mb-4">Create Student Account</h2>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label class="form-label" for="username">Username</label>
+                    <input type="text" id="username" class="form-input" placeholder="CreativeStudent" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="email">Student Email</label>
+                    <input type="email" id="email" class="form-input" placeholder="student@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" id="password" class="form-input" placeholder="Create a strong password"
+                        required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="phone">Phone Number (For Payments)</label>
+                    <input type="tel" id="phone" class="form-input" placeholder="+91 XXXXXXXXXX" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="upi_id">UPI ID (For Payments)</label>
+                    <input type="text" id="upi_id" class="form-input" placeholder="student@upi" required>
+                </div>
+
+                <div id="registerMsg" style="font-size: 0.875rem; margin-bottom: 1rem; display: none;"></div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem;">Register
+                    Now</button>
+            </form>
+
+            <div class="text-center mt-4" style="font-size: 0.875rem; color: var(--text-secondary);">
+                Already have an account? <a href="/login.html" style="font-weight: 500;">Sign in here</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const phone = document.getElementById('phone').value;
+            const upi_id = document.getElementById('upi_id').value;
+            const role = 'student'; // Hardcoded explicitly
+
+            try {
+                const res = await fetch('/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password, role, phone, upi_id })
+                });
+
+                const data = await res.json();
+                const msgEl = document.getElementById('registerMsg');
+
+                if (res.ok) {
+                    msgEl.textContent = "Registration successful! Redirecting to login...";
+                    msgEl.style.color = 'var(--success)';
+                    msgEl.style.display = 'block';
+                    setTimeout(() => window.location.href = '/login.html', 1500);
+                } else {
+                    msgEl.textContent = data.error;
+                    msgEl.style.color = 'var(--danger)';
+                    msgEl.style.display = 'block';
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection error');
+            }
+        });
+    </script>
+</body>
+
+</html>

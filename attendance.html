@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Attendance Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .warning-banner {
+            background-color: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid var(--danger);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+
+        .attendance-card {
+            display: flex;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .attendance-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 1rem auto;
+            border: 8px solid var(--border);
+        }
+
+        .healthy {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .danger {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header" style="justify-content: space-between;">
+                <div>
+                    <h1>Attendance Tracker 📊</h1>
+                    <p style="color: var(--text-secondary);">Minimum required attendance = 75%.</p>
+                </div>
+                <a href="/timetable.html" class="btn btn-secondary"><i class="fa-regular fa-calendar-check mr-2"></i>
+                    Mark Today's Attendance</a>
+            </div>
+
+            <div id="overallWarningBanner" class="warning-banner">
+                <strong><i class="fa-solid fa-triangle-exclamation"></i> Warning:</strong> Your overall attendance is
+                below 75%. You might not be eligible for final exams.
+            </div>
+
+            <div class="card" style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3>Overall Attendance</h3>
+                    <h2 id="overallPercentage">0%</h2>
+                </div>
+                <div class="progress-bar-container" style="height: 12px; margin-top: 1rem;">
+                    <div id="overallProgressBar" class="progress-bar"
+                        style="width: 0%; background-color: var(--success);"></div>
+                </div>
+                <p id="overallStatsText" class="text-secondary" style="font-size: 0.875rem; margin-top: 0.5rem;">0
+                    Present / 0 Total Classes</p>
+            </div>
+
+            <h3 style="margin-bottom: 1rem;">Subject-wise Attendance</h3>
+            <div class="grid-4" id="subjectsAttendanceGrid">
+                <p class="text-secondary text-center" style="grid-column: span 4;">Loading attendance data...</p>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user) {
+                injectSidebar(user.role);
+                // Currently no sidebar highlight explicitly for this, maybe dashboard or timetable
+                loadAttendanceData();
+            }
+        });
+
+        async function loadAttendanceData() {
+            try {
+                const res = await fetch('/api/attendance');
+                const data = await res.json();
+
+                // data is array of {subject_name, present_count, absent_count}
+                const subjects = {};
+                let totalPresent = 0;
+                let totalClasses = 0;
+
+                data.forEach(row => {
+                    const pCount = parseInt(row.present_count || 0);
+                    const aCount = parseInt(row.absent_count || 0);
+
+                    subjects[row.subject_name] = { present: pCount, absent: aCount };
+                    totalPresent += pCount;
+                    totalClasses += (pCount + aCount);
+                });
+
+                // Update Overall
+                const overallPct = totalClasses === 0 ? 0 : Math.round((totalPresent / totalClasses) * 100);
+                document.getElementById('overallPercentage').textContent = overallPct + '%';
+                const progressBar = document.getElementById('overallProgressBar');
+                progressBar.style.width = overallPct + '%';
+                if (overallPct < 75) {
+                    progressBar.style.backgroundColor = 'var(--danger)';
+                    document.getElementById('overallWarningBanner').style.display = 'block';
+                }
+                document.getElementById('overallStatsText').textContent = `${totalPresent} Present / ${totalClasses} Total Classes`;
+
+                // Render Subject Cards
+                const grid = document.getElementById('subjectsAttendanceGrid');
+                grid.innerHTML = '';
+
+                const subjKeys = Object.keys(subjects);
+                if (subjKeys.length === 0) {
+                    grid.innerHTML = '<p class="text-secondary text-center" style="grid-column: span 4;">No attendance records found yet.</p>';
+                    return;
+                }
+
+                subjKeys.forEach(subj => {
+                    const stats = subjects[subj];
+                    const subjTotal = stats.present + stats.absent;
+                    const pct = subjTotal === 0 ? 100 : Math.round((stats.present / subjTotal) * 100);
+                    const isDanger = pct < 75;
+
+                    grid.innerHTML += `
+                        <div class="card attendance-card">
+                            <h4>${subj}</h4>
+                            <div class="attendance-circle ${isDanger ? 'danger' : 'healthy'}">
+                                ${pct}%
+                            </div>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                                <div><i class="fa-solid fa-check text-success mr-2"></i> ${stats.present} Present</div>
+                                <div><i class="fa-solid fa-xmark text-danger mr-2"></i> ${stats.absent} Absent</div>
+                            </div>
+                            ${isDanger ? '<div style="color: var(--danger); font-size: 0.75rem; margin-top: 0.5rem; font-weight: 500;">Action Required</div>' : ''}
+                        </div>
+                    `;
+                });
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('subjectsAttendanceGrid').innerHTML = '<p class="text-danger">Failed to load attendance data.</p>';
+            }
+        }
+    </script>
+</body>
+
+</html>

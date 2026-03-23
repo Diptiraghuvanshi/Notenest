@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Manage Video Library</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .library-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .subject-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .subject-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .chapter-box {
+            margin-left: 1.5rem;
+            border-left: 2px solid var(--primary);
+            padding-left: 1rem;
+            margin-top: 1rem;
+        }
+
+        .chapter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .video-item {
+            display: flex;
+            justify-content: space-between;
+            background: #F8FAFC;
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 400px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header" style="justify-content: space-between;">
+                <div>
+                    <h1>Video Lecture Library 📺</h1>
+                    <p style="color: var(--text-secondary);">Manage global subjects and YouTube video embeds.</p>
+                </div>
+                <button class="btn btn-primary" onclick="openModal('fastAddModal')"><i
+                        class="fa-solid fa-plus mr-2"></i> Fast Add Video</button>
+            </div>
+
+            <div id="libraryContainer" class="library-container">
+                <p class="text-center text-secondary">Loading library...</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="fastAddModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1rem;">Fast Add Video</h3>
+            <form onsubmit="fastAddVideo(event)">
+                <input type="text" id="subjectName" class="form-input mb-4" placeholder="Subject Name (e.g. Java)"
+                    required>
+                <input type="text" id="videoTitle" class="form-input mb-4" placeholder="Video Title" required>
+                <input type="text" id="videoUrl" class="form-input mb-4" placeholder="YouTube Embed URL or Video ID"
+                    required>
+                <div style="display: flex; gap: 1rem;">
+                    <button type="button" class="btn btn-secondary" style="flex: 1;"
+                        onclick="closeModal('fastAddModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Save Video</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user && user.role === 'admin') {
+                injectSidebar(user.role);
+                setupSidebar('manage-subjects');
+                loadLibrary();
+            } else {
+                window.location.href = '/dashboard.html';
+            }
+        });
+
+        async function loadLibrary() {
+            try {
+                const res = await fetch('/api/library');
+                const subjects = await res.json();
+
+                const container = document.getElementById('libraryContainer');
+                container.innerHTML = '';
+
+                if (subjects.length === 0) {
+                    container.innerHTML = '<p class="text-center text-secondary">No subjects added yet. Start by adding one!</p>';
+                    return;
+                }
+
+                subjects.forEach(sub => {
+                    let chaptersHtml = '';
+                    if (sub.chapters) {
+                        sub.chapters.forEach(ch => {
+                            let videosHtml = '';
+                            if (ch.videos) {
+                                ch.videos.forEach(v => {
+                                    videosHtml += `
+                                        <div class="video-item">
+                                            <span><i class="fa-brands fa-youtube" style="color:var(--danger); margin-right:0.5rem;"></i> ${v.title}</span>
+                                            <button onclick="deleteVideo(${v.id})" class="text-danger" style="background:none; border:none; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+                                        </div>
+                                    `;
+                                });
+                            }
+                            chaptersHtml += `
+                                <div class="chapter-box">
+                                    <div class="chapter-header">
+                                        <span>${ch.chapter_name}</span>
+                                        <div>
+                                            <button onclick="openVideoModal(${ch.id})" class="btn btn-sm btn-secondary" style="margin-right:0.5rem;"><i class="fa-solid fa-plus"></i> Video</button>
+                                            <button onclick="deleteChapter(${ch.id})" class="btn btn-sm" style="background:none; border:none; color:var(--danger);"><i class="fa-solid fa-trash"></i></button>
+                                        </div>
+                                    </div>
+                                    ${videosHtml}
+                                </div>
+                            `;
+                        });
+                    }
+
+                    container.innerHTML += `
+                        <div class="subject-box">
+                            <div class="subject-header">
+                                <span>${sub.name}</span>
+                                <div>
+                                    <button onclick="openChapterModal(${sub.id})" class="btn btn-sm btn-primary" style="margin-right:0.5rem;"><i class="fa-solid fa-plus"></i> Chapter</button>
+                                    <button onclick="deleteSubject(${sub.id})" class="btn btn-sm" style="background:none; border:none; color:var(--danger);"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <div id="sub-${sub.id}-chapters">
+                                ${chaptersHtml}
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function openChapterModal(subjectId) {
+            document.getElementById('chapterSubjectId').value = subjectId;
+            openModal('chapterModal');
+        }
+
+        function openVideoModal(chapterId) {
+            document.getElementById('videoChapterId').value = chapterId;
+            openModal('videoModal');
+        }
+
+        // Form Submits
+        async function fastAddVideo(e) {
+            e.preventDefault();
+            const subject_name = document.getElementById('subjectName').value;
+            const video_title = document.getElementById('videoTitle').value;
+            let video_url = document.getElementById('videoUrl').value;
+
+            // Extract youtube ID if full URL provided
+            if (video_url.includes('youtube.com/watch?v=')) {
+                video_url = video_url.split('v=')[1].split('&')[0];
+            } else if (video_url.includes('youtu.be/')) {
+                video_url = video_url.split('youtu.be/')[1].split('?')[0];
+            }
+
+            // If user just pasted the literal watch ID, convert it cleanly into an embed URL
+            if (!video_url.includes('youtube.com')) {
+                video_url = `https://www.youtube.com/embed/${video_url}`;
+            }
+
+            await fetch('/api/library/fast-add', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject_name, video_title, video_url })
+            });
+            closeModal('fastAddModal');
+            document.getElementById('subjectName').value = '';
+            document.getElementById('videoTitle').value = '';
+            document.getElementById('videoUrl').value = '';
+            loadLibrary();
+        }
+
+        // Deletes
+        async function deleteSubject(id) {
+            if (confirm('Delete subject and all nested chapters/videos?')) {
+                await fetch(`/api/library/subject/${id}`, { method: 'DELETE' });
+                loadLibrary();
+            }
+        }
+        async function deleteChapter(id) {
+            if (confirm('Delete chapter and its videos?')) {
+                await fetch(`/api/library/chapter/${id}`, { method: 'DELETE' });
+                loadLibrary();
+            }
+        }
+        async function deleteVideo(id) {
+            if (confirm('Delete this video?')) {
+                await fetch(`/api/library/video/${id}`, { method: 'DELETE' });
+                loadLibrary();
+            }
+        }
+    </script>
+</body>
+
+</html>

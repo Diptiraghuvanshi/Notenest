@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Manage Notes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header" style="justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>Manage Notes 📋</h1>
+                    <p style="color: var(--text-secondary);">Review user uploads and approve/reject.</p>
+                </div>
+                <button class="btn btn-primary" onclick="openAdminUploadModal()"><i
+                        class="fa-solid fa-file-arrow-up mr-2"></i> Upload Direct Note</button>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Uploader</th>
+                                <th>Title</th>
+                                <th>Subject</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>View File</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allNotesTableBody">
+                            <tr>
+                                <td colspan="7" class="text-center">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Admin Upload Modal -->
+    <div id="adminUploadModal"
+        style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div class="card" style="width: 500px; margin: 10vh auto; max-height: 80vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3><i class="fa-solid fa-file-pdf mr-2" style="color: var(--danger);"></i> Upload Official Note</h3>
+                <button onclick="document.getElementById('adminUploadModal').style.display='none'"
+                    style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="adminUploadForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label class="form-label">Note Title</label>
+                    <input type="text" name="title" class="form-input" placeholder="e.g. Midterm Study Guide" required>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Corresponding Subject</label>
+                        <select name="subject_id" id="adminSubjectSelect" class="form-input">
+                            <option value="">General (No Subject)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Semester</label>
+                        <select name="semester" class="form-input">
+                            <option value="Sem 1">Semester 1</option>
+                            <option value="Sem 2">Semester 2</option>
+                            <option value="Sem 3">Semester 3</option>
+                            <option value="Sem 4">Semester 4</option>
+                            <option value="Sem 5">Semester 5</option>
+                            <option value="Sem 6">Semester 6</option>
+                            <option value="Sem 7">Semester 7</option>
+                            <option value="Sem 8">Semester 8</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description / Keywords</label>
+                    <textarea name="description" class="form-input" rows="2"
+                        placeholder="Brief description..."></textarea>
+                </div>
+                <div class="form-group"
+                    style="border: 2px dashed var(--border); padding: 1rem; border-radius: var(--radius-md); text-align: center; cursor: pointer;"
+                    onclick="document.getElementById('adminFileInput').click()">
+                    <i class="fa-solid fa-cloud-arrow-up"
+                        style="font-size: 2rem; color: var(--primary); margin-bottom: 0.5rem;"></i>
+                    <p style="font-weight: 500;">Click to select PDF file</p>
+                    <input type="file" name="note_file" id="adminFileInput" accept="application/pdf"
+                        style="display: none;"
+                        onchange="document.getElementById('adminFileName').textContent = this.files[0] ? this.files[0].name : '';">
+                    <p id="adminFileName" style="margin-top: 0.5rem; color: var(--primary); font-weight: 600;"></p>
+                </div>
+                <div id="adminUploadStatus"
+                    style="display: none; padding: 0.5rem; border-radius: 4px; margin-bottom: 1rem; font-size: 0.875rem;">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Upload Note to All Users</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user && user.role === 'admin') {
+                injectSidebar(user.role);
+                setupSidebar('manage-notes');
+                loadAllNotes();
+                loadSubjectsForAdmin();
+            } else if (user) {
+                window.location.href = '/dashboard.html';
+            }
+        });
+
+        async function loadSubjectsForAdmin() {
+            try {
+                const res = await fetch('/subjects');
+                const subjects = await res.json();
+                const select = document.getElementById('adminSubjectSelect');
+                subjects.forEach(s => {
+                    const option = document.createElement('option');
+                    option.value = s.id;
+                    option.textContent = s.subject_name;
+                    select.appendChild(option);
+                });
+            } catch (e) { }
+        }
+
+        function openAdminUploadModal() {
+            document.getElementById('adminUploadModal').style.display = 'flex';
+        }
+
+        document.getElementById('adminUploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const statusEl = document.getElementById('adminUploadStatus');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+
+            if (!document.getElementById('adminFileInput').files.length) {
+                statusEl.style.display = 'block';
+                statusEl.textContent = 'Please select a PDF file.';
+                statusEl.style.color = 'var(--danger)';
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Uploading...';
+
+            try {
+                const res = await fetch('/notes/admin-upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                statusEl.style.display = 'block';
+                if (res.ok) {
+                    statusEl.textContent = data.message;
+                    statusEl.style.color = 'var(--success)';
+                    e.target.reset();
+                    document.getElementById('adminFileName').textContent = '';
+                    loadAllNotes();
+                    setTimeout(() => document.getElementById('adminUploadModal').style.display = 'none', 1500);
+                } else {
+                    statusEl.textContent = data.error;
+                    statusEl.style.color = 'var(--danger)';
+                }
+            } catch (err) {
+                statusEl.style.display = 'block';
+                statusEl.textContent = 'Failed to connect.';
+                statusEl.style.color = 'var(--danger)';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Upload Note to All Users';
+            }
+        });
+
+        async function loadAllNotes() {
+            try {
+                const res = await fetch('/notes/all');
+                const notes = await res.json();
+
+                const tbody = document.getElementById('allNotesTableBody');
+                tbody.innerHTML = '';
+
+                if (notes.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-secondary">No notes uploaded to platform yet.</td></tr>';
+                    return;
+                }
+
+                notes.forEach(note => {
+                    let statusBadgeClass = 'warning';
+                    if (note.status === 'approved') statusBadgeClass = 'success';
+                    if (note.status === 'rejected') statusBadgeClass = 'danger';
+
+                    let actionsHtml = '';
+                    if (note.status === 'pending') {
+                        actionsHtml = `
+                             <button onclick="approveNote(${note.id})" class="btn btn-sm btn-primary" style="background-color: var(--success);"><i class="fa-solid fa-check"></i></button>
+                             <button onclick="rejectNote(${note.id})" class="btn btn-sm btn-primary" style="background-color: var(--danger);"><i class="fa-solid fa-xmark"></i></button>
+                         `;
+                    } else {
+                        actionsHtml = `<span class="text-secondary" style="font-size: 0.875rem;">Reviewed</span>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><i class="fa-solid fa-user-circle mr-2 text-secondary"></i> ${note.username}</td>
+                            <td style="font-weight: 500;">${note.title}</td>
+                            <td>${note.subject_name || 'General'}</td>
+                            <td>${formatDate(note.upload_date)}</td>
+                            <td><span class="badge badge-${statusBadgeClass}" style="text-transform: capitalize;">${note.status}</span></td>
+                            <td>
+                                <a href="/uploads/${note.file_path}" target="_blank" style="color: var(--primary);">
+                                    <i class="fa-solid fa-eye"></i> View
+                                </a>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    ${actionsHtml}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function approveNote(id) {
+            if (confirm('Approve this note? A ₹20 payment entry will be created.')) {
+                await fetch(`/admin/notes/${id}/approve`, { method: 'PUT' });
+                loadAllNotes();
+            }
+        }
+
+        async function rejectNote(id) {
+            if (confirm('Reject this note?')) {
+                await fetch(`/admin/notes/${id}/reject`, { method: 'PUT' });
+                loadAllNotes();
+            }
+        }
+    </script>
+</body>
+
+</html>

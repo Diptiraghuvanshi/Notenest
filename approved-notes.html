@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Approved Notes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Approved Notes 📚</h1>
+                    <p style="color: var(--text-secondary);">Browse and download high-quality notes from top students.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Subject</th>
+                                <th>Uploader</th>
+                                <th>Date</th>
+                                <th>Download</th>
+                            </tr>
+                        </thead>
+                        <tbody id="approvedNotesTableBody">
+                            <tr>
+                                <td colspan="5" class="text-center">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user) {
+                injectSidebar(user.role);
+                setupSidebar('approved-notes');
+                loadApprovedNotes();
+            }
+        });
+
+        async function loadApprovedNotes() {
+            try {
+                // Fetch all notes, we will filter for 'approved' status
+                const res = await fetch('/notes/all');
+                const allNotes = await res.json();
+
+                const approvedNotes = allNotes.filter(note => note.status === 'approved');
+
+                const tbody = document.getElementById('approvedNotesTableBody');
+                tbody.innerHTML = '';
+
+                if (approvedNotes.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary">No approved notes available yet.</td></tr>';
+                    return;
+                }
+
+                approvedNotes.forEach(note => {
+                    const uploaderHtml = note.role === 'admin'
+                        ? `<span class="badge badge-primary"><i class="fa-solid fa-star"></i> Admin</span>`
+                        : `<i class="fa-solid fa-user-circle mr-2 text-secondary"></i> ${note.username}`;
+
+                    tbody.innerHTML += `
+                        <tr style="${note.role === 'admin' ? 'background-color: rgba(37, 99, 235, 0.05);' : ''}">
+                            <td style="font-weight: 500;">
+                                <i class="fa-solid fa-file-pdf mr-2" style="color: var(--danger);"></i>
+                                ${note.title}
+                            </td>
+                            <td>${note.subject_name || 'General'}</td>
+                            <td>${uploaderHtml}</td>
+                            <td>${formatDate(note.upload_date)}</td>
+                            <td>
+                                <a href="/uploads/${note.file_path}" target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa-solid fa-download"></i> Download
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+
+</html>

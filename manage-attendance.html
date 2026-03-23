@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNest | Check Attendance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <div id="sidebar-container"></div>
+        <main class="main-content">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Global Attendance Monitor 📊</h1>
+                    <p style="color: var(--text-secondary);">Track attendance records for all students across the
+                        platform.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Subject</th>
+                                <th>Present Days</th>
+                                <th>Absent Days</th>
+                                <th>Overall Percentage</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center">Loading data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await checkAuth();
+            if (user && user.role === 'admin') {
+                injectSidebar(user.role);
+                setupSidebar('manage-attendance');
+                loadAllAttendance();
+            } else {
+                window.location.href = '/dashboard.html';
+            }
+        });
+
+        async function loadAllAttendance() {
+            try {
+                const res = await fetch('/api/attendance/all');
+                const stats = await res.json();
+
+                const tbody = document.getElementById('attendanceTableBody');
+                tbody.innerHTML = '';
+
+                if (stats.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary">No attendance records found.</td></tr>';
+                    return;
+                }
+
+                stats.forEach(stat => {
+                    const present = parseInt(stat.present_count);
+                    const absent = parseInt(stat.absent_count);
+                    const total = present + absent;
+                    const percentage = total === 0 ? 0 : Math.round((present / total) * 100);
+
+                    let statusBadge = '<span class="badge badge-success">Good</span>';
+                    if (percentage < 75) {
+                        statusBadge = '<span class="badge badge-danger">Defaulter (< 75%)</span>';
+                    } else if (percentage < 85) {
+                        statusBadge = '<span class="badge badge-warning">Warning</span>';
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td style="font-weight:500;">
+                                <i class="fa-solid fa-user-graduate mr-2 text-primary"></i> ${stat.username}
+                            </td>
+                            <td>${stat.subject_name}</td>
+                            <td class="text-success" style="font-weight: 600;">${present}</td>
+                            <td class="text-danger" style="font-weight: 600;">${absent}</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <div style="flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;">
+                                        <div style="height: 100%; width: ${percentage}%; background: ${percentage < 75 ? 'var(--danger)' : 'var(--primary)'};"></div>
+                                    </div>
+                                    <span style="font-size: 0.875rem; font-weight: 500;">${percentage}%</span>
+                                </div>
+                            </td>
+                            <td>${statusBadge}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+    </script>
+</body>
+
+</html>
